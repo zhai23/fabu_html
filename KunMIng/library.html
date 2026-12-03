@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="library-session" content="<!--WEB_SESSION-->">
+<title>周度试玩素材库</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f8;color:#193047;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}header{background:#112a41;color:white;border-bottom:3px solid #5597c7;padding:22px 16px}main,.wrap{max-width:1100px;margin:auto}main{padding:18px 16px 40px}h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,38px)}header p{color:#cde2f0}.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}label{display:grid;gap:3px}select,button,.action{font:inherit;color:#17446c;background:white;border:1px solid #9bb2c7;border-radius:8px;padding:8px}button,.action,summary{cursor:pointer}:focus-visible{outline:3px solid #377fb4;outline-offset:2px}.muted{color:#49647a}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}.card{padding:0;text-align:left;color:inherit;border-color:#d0dee9;overflow:hidden;min-width:0}.card img,.placeholder{display:grid;place-items:center;width:100%;aspect-ratio:16/10;object-fit:contain;background:#172c40;color:white}.card strong,.card small,.card .tag{display:block;padding:0 10px;overflow-wrap:anywhere}.card strong{padding-top:9px}.card .tag{padding-bottom:10px;color:#17466d}.bar{display:flex;gap:8px;justify-content:space-between;align-items:center}dialog{border:0;border-radius:12px;width:min(95vw,950px);max-height:94dvh;color:inherit}dialog::backdrop{background:#091622cc}#stage{height:min(60dvh,500px);background:#102438;margin:10px 0;min-height:170px}iframe{width:100%;height:100%;border:0;touch-action:none}li{overflow-wrap:anywhere}details{margin-top:12px}.coverage{font-size:13px;margin-top:12px}@media(max-width:820px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:580px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}[hidden]{display:none!important}
+</style>
+<style>
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;background:#e4eef6;border:1px solid #cedfea;border-radius:10px;margin:0 0 14px}.toolbar .primary,.primary{background:#175987;color:#fff;border-color:#175987}.toolbar span{font-size:13px}.work-note{min-height:1.55em;margin-bottom:8px}.work-note:empty{display:none}button:disabled{opacity:.55;cursor:default}.manage{width:min(95vw,660px)}.manage .bar{margin-bottom:12px}.row-form{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:10px 0}.row-form label{flex:1 1 200px}.stack-form{display:grid;gap:10px}.stack-form input,.row-form input{font:inherit;border:1px solid #9bb2c7;border-radius:8px;padding:8px;color:#193047;background:#fff;min-width:0}.control-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}.search-results{display:grid;gap:6px;margin:8px 0}.search-result{text-align:left;display:grid;gap:3px;overflow-wrap:anywhere}.manage small,.manage pre{white-space:pre-wrap;overflow-wrap:anywhere}.manage pre{background:#edf3f8;padding:9px;border-radius:8px}.alert{color:#831c19}.editor-box{margin-top:12px;border-top:1px solid #d0dee9;padding-top:10px}
+</style>
+<header><div class="wrap"><h1>周度试玩素材库</h1><p id="product"></p></div></header>
+<main>
+<div class="toolbar" id="toolbar" hidden>
+<button type="button" class="primary" id="add-game">搜索并添加游戏</button>
+<button type="button" id="edit-game">采集设置</button>
+<button type="button" id="update-open">手动更新</button>
+<button type="button" id="settings-open">API 与自动更新</button>
+<span id="task-status"></span>
+</div>
+<p id="work-note" class="work-note" role="status"></p>
+<div class="filters">
+<label>游戏<select id="game"></select></label>
+<label>周次<select id="week"></select></label>
+<label>系统<select id="os"><option value="">全部系统</option><option value="ios">iOS</option><option value="android">Android</option></select></label>
+<label>地区<select id="country"></select></label>
+<label>周报状态<select id="status"><option value="">全部</option><option>本周新试玩</option><option>旧素材新投放</option><option>持续观测</option><option>历史补录</option></select></label>
+<label>内容标签<select id="tag"></select></label>
+</div>
+<p id="count" aria-live="polite"></p>
+<div id="grid" class="grid"></div>
+<div class="coverage muted"><p id="coverage"></p><p id="updated"></p></div>
+</main>
+<dialog id="viewer">
+<div class="bar"><h2 id="title">试玩预览</h2><form method="dialog"><button>关闭</button></form></div>
+<p id="detail"></p>
+<div class="actions" id="actions"><button id="restart">重新试玩</button><button id="expand">放大画面</button><a class="action" id="external" target="_blank" rel="noopener noreferrer">在新标签打开</a></div>
+<p id="hint" class="muted"></p>
+<div id="stage"></div>
+<form id="tag-form" class="row-form" hidden><label>内容标签<input id="tag-input" maxlength="300" placeholder="例如 塔防, 拖拽, 英语"></label><button type="submit">保存标签</button></form>
+<details open><summary>本周广告记录</summary><ul id="records"></ul></details>
+</dialog>
+<dialog class="manage" id="game-dialog">
+<div class="bar"><h2 id="game-dialog-title">搜索并添加游戏</h2><button type="button" data-close="game-dialog">关闭</button></div>
+<div id="discovery">
+<form class="row-form" id="search-form"><label>游戏名称<input id="keyword" type="search" required minlength="2" maxlength="100" placeholder="例如 Royal Match"></label><button class="primary" id="search" type="submit">搜索</button></form>
+<small class="muted" id="search-note" role="status"></small>
+<div class="search-results" id="search-results"></div>
+<button type="button" id="manual-add">手动填写商店链接或 ID</button>
+</div>
+<form class="stack-form editor-box" id="game-form" hidden>
+<label>游戏名称<input id="game-name" maxlength="150" required></label>
+<label>iOS App ID 或 App Store 链接<input id="game-ios"><select id="ios-variants" aria-label="选择 iOS 版本" hidden></select></label>
+<label>Android 包名或 Google Play 链接<input id="game-android"><select id="android-variants" aria-label="选择 Android 版本" hidden></select></label>
+<label>国家代码<input id="game-countries" required placeholder="US,JP,KR"></label>
+<label>广告网络<input id="game-networks" required placeholder="Applovin"></label>
+<div class="control-row"><button class="primary" type="submit">保存游戏</button></div>
+</form>
+<p class="work-note" id="game-note" role="status"></p>
+</dialog>
+<dialog class="manage" id="update-dialog">
+<div class="bar"><h2>手动更新</h2><button type="button" data-close="update-dialog">关闭</button></div>
+<form class="row-form" id="update-form"><label>更新范围<select id="update-scope"></select></label>
+<label>选择要更新的一周<input id="update-date" type="date" required></label>
+<button class="primary" id="update-submit" type="submit">开始更新</button></form>
+<small class="muted">选择该周任意一天，程序采集周一至周日。</small>
+<p class="work-note" id="update-note" role="status"></p>
+</dialog>
+<dialog class="manage" id="settings-dialog">
+<div class="bar"><h2>API 与自动更新</h2><button type="button" data-close="settings-dialog">关闭</button></div>
+<form class="row-form" id="key-form"><label>Sensor Tower API Key <span class="muted" id="key-state"></span><input id="api-key" type="password" autocomplete="off" required maxlength="500"></label><button type="submit">保存</button></form>
+<p>每周二 12:00（北京时间）采集上一完整周。自动更新需要登录当前 Windows 账号。</p>
+<div class="control-row"><button type="button" id="schedule">启用自动更新</button><button type="button" id="show-log">查看更新日志</button><button type="button" id="stop-service">停止本地网页</button></div>
+<p class="work-note" id="settings-note" role="status"></p>
+<pre id="logs" hidden></pre>
+</dialog>
+<script id="library-data" type="application/json">{"games":[{"Id":"last-asylum","Name":"Last Asylum: Plague","Countries":"US","Networks":"Applovin"},{"Id":"96588d98069e4d5b969a25c0c885d207","Name":"Whiteout Survival","Countries":"US","Networks":"Applovin"},{"Id":"068d9c22fc784f149db33a597d528f9f","Name":"Last War:Survival","Countries":"US","Networks":"Applovin"},{"Id":"d4de6e515b074e818237df04b8f57650","Name":"Kingshot","Countries":"US","Networks":"Applovin"}],"scopes":[{"Game":"last-asylum","Week":"2026-11-23","Platform":"ios","Country":"US","Network":"Applovin","Seed":true,"Rows":[{"Ad":"ac85f44721b5620f","Asset":"ac85f44721b5620f","Key":"/media_asset/43026df2cbb08245/index.html","First":"2026-11-25","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/43026df2cbb08245/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/43026df2cbb08245/thumb"},{"Ad":"847892fdba6b2074","Asset":"706739fb5bd54eef","Key":"/media_asset/706739fb5bd54eef/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/706739fb5bd54eef/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/706739fb5bd54eef/thumb"},{"Ad":"7f0e1697fb59d34e","Asset":"2da52ad0ce2f105a","Key":"/media_asset/2da52ad0ce2f105a/index.html","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/2da52ad0ce2f105a/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/2da52ad0ce2f105a/thumb"},{"Ad":"dda05139b9c6683c","Asset":"f67513669d75cf54","Key":"/media_asset/f67513669d75cf54/b/b3/b3a/b3a6/b3a6a/b3a6a4/b3a6a47e-a0d5-4bc1-9151-98e716b2d0c9/index.html|demo=true|dev_nomraid=1","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/f67513669d75cf54/b/b3/b3a/b3a6/b3a6a/b3a6a4/b3a6a47e-a0d5-4bc1-9151-98e716b2d0c9/index.html?dev_nomraid=1\u0026demo=true","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/f67513669d75cf54/thumb"},{"Ad":"417644ee39d7c2d8","Asset":"a9f2f53e3fb03ac8","Key":"/media_asset/a9f2f53e3fb03ac8/index.html","First":"2026-11-25","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/a9f2f53e3fb03ac8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/a9f2f53e3fb03ac8/thumb"},{"Ad":"6696b9f128a7e36a","Asset":"dcecc245a9176891","Key":"/media_asset/dcecc245a9176891/index.html","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/dcecc245a9176891/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/dcecc245a9176891/thumb"},{"Ad":"459adac1f67c2a93","Asset":"1b0b93fefe693a46","Key":"/media_asset/1b0b93fefe693a46/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/1b0b93fefe693a46/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/1b0b93fefe693a46/thumb"},{"Ad":"baf2121785f348e6","Asset":"2e4adbb86d605e25","Key":"/media_asset/2e4adbb86d605e25/index.html","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/2e4adbb86d605e25/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/2e4adbb86d605e25/thumb"},{"Ad":"353de6aae281c611","Asset":"b29214479ed6f372","Key":"/media_asset/b29214479ed6f372/assets/698d8140f9ebf38d2e03b72d/b5b157f9-1bec-4448-ae13-899d7bc78fcb.html|demo=true|dev_nomraid=1","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b29214479ed6f372/assets/698d8140f9ebf38d2e03b72d/b5b157f9-1bec-4448-ae13-899d7bc78fcb.html?dev_nomraid=1\u0026demo=true","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b29214479ed6f372/thumb"},{"Ad":"dd35a3058ed3f995","Asset":"dd35a3058ed3f995","Key":"/media_asset/32b23ab064d619df/index.html","First":"2026-11-25","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/32b23ab064d619df/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/32b23ab064d619df/thumb"},{"Ad":"6864dedfd69fd38d","Asset":"27c3df2797463ee2","Key":"/media_asset/27c3df2797463ee2/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/27c3df2797463ee2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/27c3df2797463ee2/thumb"},{"Ad":"1354097fcb69e6a1","Asset":"db0ad14f779b7d09","Key":"/media_asset/db0ad14f779b7d09/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/db0ad14f779b7d09/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/db0ad14f779b7d09/thumb"},{"Ad":"f41bc2e101271a93","Asset":"f41bc2e101271a93","Key":"/media_asset/1b9c5b54eb22fad9/index.html","First":"2026-11-24","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/1b9c5b54eb22fad9/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/1b9c5b54eb22fad9/thumb"},{"Ad":"7c9303f46e4deab8","Asset":"f9e12a8c3aa0aa8f","Key":"/media_asset/f9e12a8c3aa0aa8f/index.html","First":"2026-11-24","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/f9e12a8c3aa0aa8f/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/f9e12a8c3aa0aa8f/thumb"},{"Ad":"9cd79949daf8fdb9","Asset":"2da98fea19721369","Key":"/media_asset/2da98fea19721369/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/2da98fea19721369/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/2da98fea19721369/thumb"},{"Ad":"0fe5623e9be34c20","Asset":"7aa54a6596a0d5fc","Key":"/media_asset/7aa54a6596a0d5fc/index.html","First":"2026-11-25","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/7aa54a6596a0d5fc/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/7aa54a6596a0d5fc/thumb"},{"Ad":"68487ffa4f2369cd","Asset":"c0e727c4e9744e40","Key":"/media_asset/c0e727c4e9744e40/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/c0e727c4e9744e40/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/c0e727c4e9744e40/thumb"},{"Ad":"c96502350b8a4227","Asset":"e8a4c373dfd73ed2","Key":"/media_asset/e8a4c373dfd73ed2/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/e8a4c373dfd73ed2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/e8a4c373dfd73ed2/thumb"},{"Ad":"4fed5e4298254c54","Asset":"e03687407e8b53e7","Key":"/media_asset/e03687407e8b53e7/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/e03687407e8b53e7/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/e03687407e8b53e7/thumb"},{"Ad":"1b2fc0fffb61f1d2","Asset":"320f2c91a4a772fa","Key":"/media_asset/320f2c91a4a772fa/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/320f2c91a4a772fa/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/320f2c91a4a772fa/thumb"},{"Ad":"cb72e21cd4d2b8a8","Asset":"421514dcd0791e21","Key":"/media_asset/421514dcd0791e21/index.html","First":"2026-11-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/421514dcd0791e21/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/421514dcd0791e21/thumb"},{"Ad":"049704494a108b9d","Asset":"9cd1e20a9740960e","Key":"/media_asset/9cd1e20a9740960e/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/9cd1e20a9740960e/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/9cd1e20a9740960e/thumb"},{"Ad":"9753a9d29bf4d7d8","Asset":"9753a9d29bf4d7d8","Key":"/media_asset/78d4306771f13792/index.html","First":"2026-11-25","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/78d4306771f13792/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/78d4306771f13792/thumb"},{"Ad":"76b09f7a46d02f85","Asset":"26a267280d5bfaca","Key":"/media_asset/26a267280d5bfaca/index.html","First":"2026-11-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/26a267280d5bfaca/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/26a267280d5bfaca/thumb"},{"Ad":"b2c0eabebd89b9fa","Asset":"3f9231a79fbf03e7","Key":"/media_asset/3f9231a79fbf03e7/index.html","First":"2026-11-29","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/3f9231a79fbf03e7/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/3f9231a79fbf03e7/thumb"},{"Ad":"86f5b0f8586bb3f9","Asset":"bda2da089bfd229c","Key":"/media_asset/bda2da089bfd229c/index.html","First":"2026-11-24","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/bda2da089bfd229c/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/bda2da089bfd229c/thumb"}]},{"Game":"last-asylum","Week":"2026-11-23","Platform":"android","Country":"US","Network":"Applovin","Seed":true,"Rows":[{"Ad":"f41bc2e101271a93","Asset":"f41bc2e101271a93","Key":"/media_asset/1b9c5b54eb22fad9/index.html","First":"2026-11-24","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/1b9c5b54eb22fad9/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/1b9c5b54eb22fad9/thumb"},{"Ad":"d371a3e1edf32269","Asset":"a9f2f53e3fb03ac8","Key":"/media_asset/a9f2f53e3fb03ac8/index.html","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/a9f2f53e3fb03ac8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/a9f2f53e3fb03ac8/thumb"},{"Ad":"a601cd2ff9f20572","Asset":"a601cd2ff9f20572","Key":"/media_asset/4986549a13f7e538/index.html","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/4986549a13f7e538/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/4986549a13f7e538/thumb"},{"Ad":"839a9e81bc00174f","Asset":"839a9e81bc00174f","Key":"/media_asset/6c1d07345605f705/index.html","First":"2026-11-29","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/6c1d07345605f705/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/6c1d07345605f705/thumb"},{"Ad":"79d00ada1a0d1466","Asset":"79d00ada1a0d1466","Key":"/media_asset/9657936ff008f42c/index.html","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/9657936ff008f42c/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/9657936ff008f42c/thumb"},{"Ad":"750a738c9af43c2a","Asset":"750a738c9af43c2a","Key":"/media_asset/9a8dea3970f1dc60/index.html","First":"2026-11-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/9a8dea3970f1dc60/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/9a8dea3970f1dc60/thumb"},{"Ad":"50cb4a14651090f2","Asset":"50cb4a14651090f2","Key":"/media_asset/bf4cd3a18f1570b8/index.html","First":"2026-11-29","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/bf4cd3a18f1570b8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/bf4cd3a18f1570b8/thumb"},{"Ad":"7ee9ac6187825bdd","Asset":"8c79e015fd887d8d","Key":"/media_asset/8c79e015fd887d8d/index.html","First":"2026-11-25","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/8c79e015fd887d8d/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/8c79e015fd887d8d/thumb"}]},{"Game":"96588d98069e4d5b969a25c0c885d207","Week":"2026-11-23","Platform":"ios","Country":"US","Network":"Applovin","Seed":false,"Rows":[{"Ad":"ce8d385490e91c7c","Asset":"ce8d385490e91c7c","Key":"/media_asset/e19b2b534c8055b5/index.html","First":"2026-03-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/e19b2b534c8055b5/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/e19b2b534c8055b5/thumb"},{"Ad":"ce8d385490e91c7c","Asset":"e19b2b534c8055b5","Key":"/media_asset/e19b2b534c8055b5/index.html","First":"2026-03-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/e19b2b534c8055b5/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/e19b2b534c8055b5/thumb"},{"Ad":"9a2cc601650125fe","Asset":"b53ad506b9686c37","Key":"/media_asset/b53ad506b9686c37/index.html","First":"2026-08-12","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b53ad506b9686c37/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b53ad506b9686c37/thumb"},{"Ad":"9a2cc601650125fe","Asset":"9a2cc601650125fe","Key":"/media_asset/b53ad506b9686c37/index.html","First":"2026-08-12","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b53ad506b9686c37/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b53ad506b9686c37/thumb"},{"Ad":"9a2cc601650125fe","Asset":"b7f5cd2d292fc2c1","Key":"/media_asset/b53ad506b9686c37/index.html","First":"2026-08-12","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b53ad506b9686c37/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b53ad506b9686c37/thumb"},{"Ad":"406976adb76990f9","Asset":"406976adb76990f9","Key":"/media_asset/6f7f65aa6b00d930/index.html","First":"2026-06-29","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/6f7f65aa6b00d930/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/6f7f65aa6b00d930/thumb"},{"Ad":"406976adb76990f9","Asset":"6f7f65aa6b00d930","Key":"/media_asset/6f7f65aa6b00d930/index.html","First":"2026-06-29","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/6f7f65aa6b00d930/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/6f7f65aa6b00d930/thumb"},{"Ad":"647a8eb67d346ab8","Asset":"647a8eb67d346ab8","Key":"/media_asset/66b5969ded73c44e/index.html","First":"2026-06-12","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/66b5969ded73c44e/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/66b5969ded73c44e/thumb"},{"Ad":"ff35c6eaeeecb419","Asset":"ff35c6eaeeecb419","Key":"/media_asset/d023d5ed3285fdd0/index.html","First":"2026-02-10","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/d023d5ed3285fdd0/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/d023d5ed3285fdd0/thumb"},{"Ad":"05dfb49cd86ca27b","Asset":"05dfb49cd86ca27b","Key":"/media_asset/2ac9a79b0405ebb2/index.html","First":"2025-06-16","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/2ac9a79b0405ebb2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/2ac9a79b0405ebb2/thumb"},{"Ad":"05dfb49cd86ca27b","Asset":"2806bfb094424544","Key":"/media_asset/2ac9a79b0405ebb2/index.html","First":"2025-06-16","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/2ac9a79b0405ebb2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/2ac9a79b0405ebb2/thumb"},{"Ad":"2c1308d479796beb","Asset":"2c1308d479796beb","Key":"/media_asset/03051bd3a5102222/index.html","First":"2026-08-01","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/03051bd3a5102222/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/03051bd3a5102222/thumb"},{"Ad":"2c1308d479796beb","Asset":"03051bd3a5102222","Key":"/media_asset/03051bd3a5102222/index.html","First":"2026-08-01","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/03051bd3a5102222/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/03051bd3a5102222/thumb"},{"Ad":"40d0b6e10de26699","Asset":"6fc6a5e6d18b2f50","Key":"/media_asset/6fc6a5e6d18b2f50/index.html","First":"2026-11-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/6fc6a5e6d18b2f50/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/6fc6a5e6d18b2f50/thumb"},{"Ad":"40d0b6e10de26699","Asset":"40d0b6e10de26699","Key":"/media_asset/6fc6a5e6d18b2f50/index.html","First":"2026-11-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/6fc6a5e6d18b2f50/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/6fc6a5e6d18b2f50/thumb"},{"Ad":"4bd087ded9dfe1e9","Asset":"64c694d905b6a820","Key":"/media_asset/64c694d905b6a820/index.html","First":"2026-11-20","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/64c694d905b6a820/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/64c694d905b6a820/thumb"},{"Ad":"4bd087ded9dfe1e9","Asset":"4bd087ded9dfe1e9","Key":"/media_asset/64c694d905b6a820/index.html","First":"2026-11-20","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/64c694d905b6a820/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/64c694d905b6a820/thumb"},{"Ad":"435a00ab0779e2b3","Asset":"435a00ab0779e2b3","Key":"/media_asset/41951880973e4c45/index.html","First":"2026-10-13","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/41951880973e4c45/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/41951880973e4c45/thumb"},{"Ad":"917cedea9eaa8c3d","Asset":"917cedea9eaa8c3d","Key":"/media_asset/93b3f5c10eed22cb/index.html","First":"2026-10-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/93b3f5c10eed22cb/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/93b3f5c10eed22cb/thumb"},{"Ad":"920a23ffb0e8ea91","Asset":"0030fec1e12bb909","Key":"/media_asset/0030fec1e12bb909/index.html","First":"2026-11-19","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/0030fec1e12bb909/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/0030fec1e12bb909/thumb"},{"Ad":"067ba6dc82428361","Asset":"e9dab8728ac6c2e3","Key":"/media_asset/e9dab8728ac6c2e3/index.html","First":"2026-06-09","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/e9dab8728ac6c2e3/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/e9dab8728ac6c2e3/thumb"},{"Ad":"92e36ca15f9ec28a","Asset":"92e36ca15f9ec28a","Key":"/media_asset/902c748acfd96c7c/index.html","First":"2026-11-27","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/902c748acfd96c7c/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/902c748acfd96c7c/thumb"},{"Ad":"1a8557572c89157b","Asset":"1a8557572c89157b","Key":"/media_asset/184a4f7cbccebb8d/index.html","First":"2026-01-30","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/184a4f7cbccebb8d/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/184a4f7cbccebb8d/thumb"},{"Ad":"3fb03fad5e7b04ce","Asset":"3fb03fad5e7b04ce","Key":"/media_asset/3d7f2786ce3caa38/index.html","First":"2026-10-30","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/3d7f2786ce3caa38/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/3d7f2786ce3caa38/thumb"},{"Ad":"ea652d17a1d3987f","Asset":"ea652d17a1d3987f","Key":"/media_asset/e8aa353c31943689/index.html","First":"2026-11-11","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/e8aa353c31943689/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/e8aa353c31943689/thumb"},{"Ad":"cf5b840a752303d3","Asset":"cf5b840a752303d3","Key":"/media_asset/cd949c21e564ad25/index.html","First":"2026-02-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/cd949c21e564ad25/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/cd949c21e564ad25/thumb"},{"Ad":"7e1a42f5720fc885","Asset":"7e1a42f5720fc885","Key":"/media_asset/7cd55adee2486673/index.html","First":"2026-09-03","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/7cd55adee2486673/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/7cd55adee2486673/thumb"},{"Ad":"c12dbca7b66a10de","Asset":"c12dbca7b66a10de","Key":"/media_asset/ee3bafa06a035917/index.html","First":"2025-09-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/ee3bafa06a035917/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/ee3bafa06a035917/thumb"},{"Ad":"a8dd4c5fb1d65143","Asset":"a8dd4c5fb1d65143","Key":"/media_asset/87cb5f586dbf188a/index.html","First":"2026-09-03","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/87cb5f586dbf188a/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/87cb5f586dbf188a/thumb"},{"Ad":"54c5f01591c93254","Asset":"54c5f01591c93254","Key":"/media_asset/7bd3e3124da07b9d/index.html","First":"2026-03-31","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/7bd3e3124da07b9d/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/7bd3e3124da07b9d/thumb"},{"Ad":"13c6954fc1dc9403","Asset":"13c6954fc1dc9403","Key":"/media_asset/3cd086481db5ddca/index.html","First":"2026-09-22","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/3cd086481db5ddca/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/3cd086481db5ddca/thumb"},{"Ad":"f1ba2d7724835db9","Asset":"53ac9fdb21474686","Key":"/media_asset/53ac9fdb21474686/index.html","First":"2026-11-20","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/53ac9fdb21474686/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/53ac9fdb21474686/thumb"},{"Ad":"c95df89f957340d7","Asset":"f57a25017aae2aa7","Key":"/media_asset/f57a25017aae2aa7/index.html","First":"2026-09-18","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/f57a25017aae2aa7/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/f57a25017aae2aa7/thumb"},{"Ad":"3929941744331cc2","Asset":"8b609ca353cc2c28","Key":"/media_asset/8b609ca353cc2c28/index.html","First":"2026-11-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/8b609ca353cc2c28/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/8b609ca353cc2c28/thumb"}]},{"Game":"068d9c22fc784f149db33a597d528f9f","Week":"2026-11-23","Platform":"android","Country":"US","Network":"Applovin","Seed":false,"Rows":[]},{"Game":"d4de6e515b074e818237df04b8f57650","Week":"2026-11-23","Platform":"ios","Country":"US","Network":"Applovin","Seed":false,"Rows":[{"Ad":"8a5402a847406932","Asset":"8a5402a847406932","Key":"/media_asset/22b86eb648229ca2/index.html","First":"2025-12-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/22b86eb648229ca2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/22b86eb648229ca2/thumb"},{"Ad":"3b4f05ff8e770804","Asset":"93a369e18115fd94","Key":"/media_asset/93a369e18115fd94/index.html","First":"2025-05-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/thumb"},{"Ad":"3b4f05ff8e770804","Asset":"3b4f05ff8e770804","Key":"/media_asset/93a369e18115fd94/index.html","First":"2025-05-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/thumb"},{"Ad":"3b4f05ff8e770804","Asset":"916c71ca11525362","Key":"/media_asset/93a369e18115fd94/index.html","First":"2025-05-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/thumb"},{"Ad":"6b141c3cb7c8f677","Asset":"6cddf010b4a7c8e7","Key":"/media_asset/6cddf010b4a7c8e7/index.html","First":"2026-11-19","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/6cddf010b4a7c8e7/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/6cddf010b4a7c8e7/thumb"},{"Ad":"ddd7d26ba4606ca1","Asset":"ddd7d26ba4606ca1","Key":"/media_asset/df18ca403427c257/index.html","First":"2025-09-03","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/df18ca403427c257/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/df18ca403427c257/thumb"},{"Ad":"93812e38e74dd2c6","Asset":"6713a607f78cf8c8","Key":"/media_asset/6713a607f78cf8c8/index.html","First":"2026-11-19","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/6713a607f78cf8c8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/6713a607f78cf8c8/thumb"},{"Ad":"fe2a98a72788d6e5","Asset":"56c6f4b928ea2375","Key":"/media_asset/56c6f4b928ea2375/index.html","First":"2025-02-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/56c6f4b928ea2375/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/56c6f4b928ea2375/thumb"},{"Ad":"fe2a98a72788d6e5","Asset":"fe2a98a72788d6e5","Key":"/media_asset/56c6f4b928ea2375/index.html","First":"2025-02-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/56c6f4b928ea2375/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/56c6f4b928ea2375/thumb"},{"Ad":"d4263458a2c50e7b","Asset":"d4263458a2c50e7b","Key":"/media_asset/d6e92c733282a08d/index.html","First":"2025-05-22","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/d6e92c733282a08d/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/d6e92c733282a08d/thumb"},{"Ad":"1bc9d5d72fdf63eb","Asset":"1bc9d5d72fdf63eb","Key":"/media_asset/1906cdfcbf98cd1d/index.html","First":"2026-09-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/1906cdfcbf98cd1d/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/1906cdfcbf98cd1d/thumb"},{"Ad":"1bc9d5d72fdf63eb","Asset":"1906cdfcbf98cd1d","Key":"/media_asset/1906cdfcbf98cd1d/index.html","First":"2026-09-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/1906cdfcbf98cd1d/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/1906cdfcbf98cd1d/thumb"},{"Ad":"d87f624419bd3de4","Asset":"70930e5a16dfc874","Key":"/media_asset/70930e5a16dfc874/index.html","First":"2025-10-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/70930e5a16dfc874/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/70930e5a16dfc874/thumb"},{"Ad":"d87f624419bd3de4","Asset":"d87f624419bd3de4","Key":"/media_asset/70930e5a16dfc874/index.html","First":"2025-10-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/70930e5a16dfc874/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/70930e5a16dfc874/thumb"},{"Ad":"7aed387603837335","Asset":"7aed387603837335","Key":"/media_asset/d20154680ce186a5/index.html","First":"2026-09-17","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/d20154680ce186a5/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/d20154680ce186a5/thumb"},{"Ad":"7aed387603837335","Asset":"d0ce4c439ca62853","Key":"/media_asset/d20154680ce186a5/index.html","First":"2026-09-17","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/d20154680ce186a5/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/d20154680ce186a5/thumb"},{"Ad":"ee4bf0ca21ea42c2","Asset":"ee4bf0ca21ea42c2","Key":"/media_asset/ec84e8e1b1adec34/index.html","First":"2026-09-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/ec84e8e1b1adec34/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/ec84e8e1b1adec34/thumb"},{"Ad":"4652dd5ee5f1b86a","Asset":"92f70358309be0e4","Key":"/media_asset/92f70358309be0e4/index.html","First":"2026-05-21","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/92f70358309be0e4/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/92f70358309be0e4/thumb"},{"Ad":"57eb980ce67cd64f","Asset":"2a0e403adae3c577","Key":"/media_asset/2a0e403adae3c577/index.html","First":"2026-09-17","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/2a0e403adae3c577/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/2a0e403adae3c577/thumb"},{"Ad":"3561f390248a0a20","Asset":"3561f390248a0a20","Key":"/media_asset/37aeebbbb4cda4d6/index.html","First":"2026-10-22","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/37aeebbbb4cda4d6/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/37aeebbbb4cda4d6/thumb"},{"Ad":"39a24cb761316d30","Asset":"39a24cb761316d30","Key":"/media_asset/3b6d549cf176c3c6/index.html","First":"2025-06-18","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/3b6d549cf176c3c6/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/3b6d549cf176c3c6/thumb"},{"Ad":"39a24cb761316d30","Asset":"3b6d549cf176c3c6","Key":"/media_asset/3b6d549cf176c3c6/index.html","First":"2025-06-18","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/3b6d549cf176c3c6/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/3b6d549cf176c3c6/thumb"},{"Ad":"129b045bfec7b4c6","Asset":"129b045bfec7b4c6","Key":"/media_asset/10541c706e801a30/index.html","First":"2026-08-18","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/10541c706e801a30/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/10541c706e801a30/thumb"},{"Ad":"00ab4e107782fe58","Asset":"00ab4e107782fe58","Key":"/media_asset/0264563be7c550ae/index.html","First":"2026-10-12","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/0264563be7c550ae/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/0264563be7c550ae/thumb"},{"Ad":"552388b630f1e26d","Asset":"57ec909da0b64c9b","Key":"/media_asset/57ec909da0b64c9b/index.html","First":"2025-12-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/57ec909da0b64c9b/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/57ec909da0b64c9b/thumb"},{"Ad":"552388b630f1e26d","Asset":"552388b630f1e26d","Key":"/media_asset/57ec909da0b64c9b/index.html","First":"2025-12-26","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/57ec909da0b64c9b/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/57ec909da0b64c9b/thumb"},{"Ad":"036a9a2628fe71d7","Asset":"9d95c35017e22f97","Key":"/media_asset/9d95c35017e22f97/assets/6889e52c263409c951101839/d9564f1d-5c76-4bda-8369-6c2fcbd57cec.html|demo=true|dev_nomraid=1","First":"2026-11-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/9d95c35017e22f97/assets/6889e52c263409c951101839/d9564f1d-5c76-4bda-8369-6c2fcbd57cec.html?dev_nomraid=1\u0026demo=true","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/9d95c35017e22f97/thumb"},{"Ad":"53252481e153c879","Asset":"53252481e153c879","Key":"/media_asset/51ea3caa7114668f/index.html","First":"2026-08-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/51ea3caa7114668f/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/51ea3caa7114668f/thumb"},{"Ad":"53252481e153c879","Asset":"51ea3caa7114668f","Key":"/media_asset/51ea3caa7114668f/index.html","First":"2026-08-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/51ea3caa7114668f/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/51ea3caa7114668f/thumb"},{"Ad":"8f7e59ca67d06329","Asset":"8f7e59ca67d06329","Key":"/media_asset/8db141e1f797cddf/index.html","First":"2026-10-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/8db141e1f797cddf/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/8db141e1f797cddf/thumb"},{"Ad":"b6093cf972925cd2","Asset":"b6093cf972925cd2","Key":"/media_asset/b4c624d2e2d5f224/index.html","First":"2026-09-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b4c624d2e2d5f224/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b4c624d2e2d5f224/thumb"},{"Ad":"b6093cf972925cd2","Asset":"b4c624d2e2d5f224","Key":"/media_asset/b4c624d2e2d5f224/index.html","First":"2026-09-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b4c624d2e2d5f224/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b4c624d2e2d5f224/thumb"},{"Ad":"b7adf38c56591d9a","Asset":"b7adf38c56591d9a","Key":"/media_asset/b562eba7c61eb36c/index.html","First":"2026-04-11","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b562eba7c61eb36c/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b562eba7c61eb36c/thumb"},{"Ad":"41e01c28c645dbf3","Asset":"817c86f27e765ebf","Key":"/media_asset/817c86f27e765ebf/index.html","First":"2025-09-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/817c86f27e765ebf/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/817c86f27e765ebf/thumb"},{"Ad":"bf2964a1367e7620","Asset":"5b9ebd0b699c9376","Key":"/media_asset/5b9ebd0b699c9376/index.html","First":"2026-05-15","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/5b9ebd0b699c9376/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/5b9ebd0b699c9376/thumb"},{"Ad":"ee49fcfa77f3253a","Asset":"ee49fcfa77f3253a","Key":"/media_asset/ec86e4d1e7b48bcc/index.html","First":"2026-10-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/ec86e4d1e7b48bcc/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/ec86e4d1e7b48bcc/thumb"},{"Ad":"99977079ac1e5f9f","Asset":"9b5868523c59f169","Key":"/media_asset/9b5868523c59f169/index.html","First":"2026-01-16","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/9b5868523c59f169/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/9b5868523c59f169/thumb"},{"Ad":"99977079ac1e5f9f","Asset":"99977079ac1e5f9f","Key":"/media_asset/9b5868523c59f169/index.html","First":"2026-01-16","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/9b5868523c59f169/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/9b5868523c59f169/thumb"},{"Ad":"fd00db3a8e130602","Asset":"fd00db3a8e130602","Key":"/media_asset/ffcfc3111e54a8f4/index.html","First":"2026-10-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/ffcfc3111e54a8f4/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/ffcfc3111e54a8f4/thumb"},{"Ad":"f7b4a3b87c199921","Asset":"f7b4a3b87c199921","Key":"/media_asset/f57bbb93ec5e37d7/index.html","First":"2026-10-24","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/f57bbb93ec5e37d7/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/f57bbb93ec5e37d7/thumb"},{"Ad":"002c9675e065adb4","Asset":"002c9675e065adb4","Key":"/media_asset/02e38e5e70220342/index.html","First":"2026-09-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/02e38e5e70220342/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/02e38e5e70220342/thumb"},{"Ad":"07f8c35f1f30c142","Asset":"07f8c35f1f30c142","Key":"/media_asset/0537db748f776fb4/index.html","First":"2026-09-03","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/0537db748f776fb4/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/0537db748f776fb4/thumb"},{"Ad":"6bc2a0002e60ca51","Asset":"6bc2a0002e60ca51","Key":"/media_asset/c32ecc1e21023fc1/index.html","First":"2026-04-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/c32ecc1e21023fc1/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/c32ecc1e21023fc1/thumb"},{"Ad":"60a2816279134763","Asset":"b1ff4349d8852bb8","Key":"/media_asset/b1ff4349d8852bb8/index.html","First":"2026-11-19","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/b1ff4349d8852bb8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/b1ff4349d8852bb8/thumb"},{"Ad":"0bd6de088a03cd6f","Asset":"0bd6de088a03cd6f","Key":"/media_asset/0919c6231a446399/index.html","First":"2026-01-30","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/0919c6231a446399/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/0919c6231a446399/thumb"},{"Ad":"0bd6de088a03cd6f","Asset":"0919c6231a446399","Key":"/media_asset/0919c6231a446399/index.html","First":"2026-01-30","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/0919c6231a446399/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/0919c6231a446399/thumb"},{"Ad":"05243ec46ec20af2","Asset":"05243ec46ec20af2","Key":"/media_asset/07eb26effe85a404/index.html","First":"2026-10-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/07eb26effe85a404/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/07eb26effe85a404/thumb"},{"Ad":"4563c91905f04169","Asset":"4563c91905f04169","Key":"/media_asset/47acd13295b7ef9f/index.html","First":"2026-03-31","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/47acd13295b7ef9f/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/47acd13295b7ef9f/thumb"},{"Ad":"4563c91905f04169","Asset":"47acd13295b7ef9f","Key":"/media_asset/47acd13295b7ef9f/index.html","First":"2026-03-31","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/47acd13295b7ef9f/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/47acd13295b7ef9f/thumb"},{"Ad":"6be7845f1ab4212e","Asset":"6be7845f1ab4212e","Key":"/media_asset/69289c748af38fd8/index.html","First":"2025-11-01","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/69289c748af38fd8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/69289c748af38fd8/thumb"},{"Ad":"a4fa017c234e301b","Asset":"a4fa017c234e301b","Key":"/media_asset/a6351957b3099eed/index.html","First":"2026-10-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/a6351957b3099eed/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/a6351957b3099eed/thumb"},{"Ad":"15489508afdbca05","Asset":"15489508afdbca05","Key":"/media_asset/17878d233f9c64f3/index.html","First":"2026-10-12","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/17878d233f9c64f3/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/17878d233f9c64f3/thumb"},{"Ad":"43e233c4f9ef8f91","Asset":"43e233c4f9ef8f91","Key":"/media_asset/412d2bef69a82167/index.html","First":"2026-05-21","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/412d2bef69a82167/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/412d2bef69a82167/thumb"},{"Ad":"7250dddc6e353737","Asset":"7250dddc6e353737","Key":"/media_asset/709fc5f7fe7299c1/index.html","First":"2026-06-16","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/709fc5f7fe7299c1/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/709fc5f7fe7299c1/thumb"},{"Ad":"a9766e7eedf585e6","Asset":"a9766e7eedf585e6","Key":"/media_asset/abb976557db22b10/index.html","First":"2026-07-20","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/abb976557db22b10/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/abb976557db22b10/thumb"},{"Ad":"7c23833c43a33e37","Asset":"7c23833c43a33e37","Key":"/media_asset/d4cfef224cc1cba7/index.html","First":"2025-12-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/d4cfef224cc1cba7/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/d4cfef224cc1cba7/thumb"},{"Ad":"2787bc5d9a4f427f","Asset":"efcaaa23ff1036c8","Key":"/media_asset/efcaaa23ff1036c8/index.html","First":"2026-09-27","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/efcaaa23ff1036c8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/efcaaa23ff1036c8/thumb"},{"Ad":"15439bc6d8ed5977","Asset":"15439bc6d8ed5977","Key":"/media_asset/178c83ed48aaf781/index.html","First":"2026-02-03","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/178c83ed48aaf781/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/178c83ed48aaf781/thumb"},{"Ad":"3717a099247ca56b","Asset":"11e05c76d5ae8657","Key":"/media_asset/11e05c76d5ae8657/index.html","First":"2026-03-03","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/11e05c76d5ae8657/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/11e05c76d5ae8657/thumb"},{"Ad":"430326e2d9e76464","Asset":"671d4d2603a3f978","Key":"/media_asset/671d4d2603a3f978/index.html","First":"2026-11-27","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/671d4d2603a3f978/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/671d4d2603a3f978/thumb"},{"Ad":"da4e6374eb8bad52","Asset":"72a20f6ae4e958c2","Key":"/media_asset/72a20f6ae4e958c2/index.html","First":"2025-12-01","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/72a20f6ae4e958c2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/72a20f6ae4e958c2/thumb"},{"Ad":"da4e6374eb8bad52","Asset":"da4e6374eb8bad52","Key":"/media_asset/72a20f6ae4e958c2/index.html","First":"2025-12-01","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/72a20f6ae4e958c2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/72a20f6ae4e958c2/thumb"},{"Ad":"6a8f65a53767fef9","Asset":"e6abe1279f46df9f","Key":"/media_asset/e6abe1279f46df9f/index.html","First":"2026-11-20","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/e6abe1279f46df9f/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/e6abe1279f46df9f/thumb"},{"Ad":"ef78c1e9c7abaea7","Asset":"ef78c1e9c7abaea7","Key":"/media_asset/edb7d9c257ec0051/index.html","First":"2026-10-28","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/edb7d9c257ec0051/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/edb7d9c257ec0051/thumb"},{"Ad":"cb7038a8749d91ee","Asset":"eecdc79352ea53ff","Key":"/media_asset/eecdc79352ea53ff/index.html","First":"2026-11-19","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/eecdc79352ea53ff/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/eecdc79352ea53ff/thumb"},{"Ad":"bf23932b298afc14","Asset":"29aec2b68956aba5","Key":"/media_asset/29aec2b68956aba5/index.html","First":"2026-11-23","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/29aec2b68956aba5/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/29aec2b68956aba5/thumb"},{"Ad":"bd382e671b682daf","Asset":"bd382e671b682daf","Key":"/media_asset/15d44279140ad83f/index.html","First":"2025-08-03","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/15d44279140ad83f/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/15d44279140ad83f/thumb"},{"Ad":"993c43adedef7600","Asset":"993c43adedef7600","Key":"/media_asset/31d02fb3e28d8390/index.html","First":"2025-12-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/31d02fb3e28d8390/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/31d02fb3e28d8390/thumb"},{"Ad":"55ad0b3ce95e990f","Asset":"1aa791c1d23243f7","Key":"/media_asset/1aa791c1d23243f7/index.html","First":"2026-06-01","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/1aa791c1d23243f7/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/1aa791c1d23243f7/thumb"},{"Ad":"60d18dd5697e30f4","Asset":"01e234f20c861ac1","Key":"/media_asset/01e234f20c861ac1/index.html","First":"2026-06-08","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/01e234f20c861ac1/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/01e234f20c861ac1/thumb"},{"Ad":"238203967eef762c","Asset":"ffed41b8a8b6a241","Key":"/media_asset/ffed41b8a8b6a241/index.html","First":"2026-05-22","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/ffed41b8a8b6a241/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/ffed41b8a8b6a241/thumb"}]},{"Game":"d4de6e515b074e818237df04b8f57650","Week":"2026-11-23","Platform":"android","Country":"US","Network":"Applovin","Seed":false,"Rows":[{"Ad":"3b4f05ff8e770804","Asset":"3b4f05ff8e770804","Key":"/media_asset/93a369e18115fd94/index.html","First":"2025-05-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/thumb"},{"Ad":"3b4f05ff8e770804","Asset":"93a369e18115fd94","Key":"/media_asset/93a369e18115fd94/index.html","First":"2025-05-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/93a369e18115fd94/thumb"},{"Ad":"8a5402a847406932","Asset":"8a5402a847406932","Key":"/media_asset/22b86eb648229ca2/index.html","First":"2025-12-05","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/22b86eb648229ca2/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/22b86eb648229ca2/thumb"},{"Ad":"abdde294d8de5c84","Asset":"817c86f27e765ebf","Key":"/media_asset/817c86f27e765ebf/index.html","First":"2026-04-07","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/817c86f27e765ebf/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/817c86f27e765ebf/thumb"},{"Ad":"c95fcfedf6ec1d2b","Asset":"c95fcfedf6ec1d2b","Key":"/media_asset/61b3a3f3f98ee8bb/index.html","First":"2026-01-07","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/61b3a3f3f98ee8bb/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/61b3a3f3f98ee8bb/thumb"},{"Ad":"82e22c24d58130e7","Asset":"82e22c24d58130e7","Key":"/media_asset/2a0e403adae3c577/index.html","First":"2026-09-04","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/2a0e403adae3c577/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/2a0e403adae3c577/thumb"},{"Ad":"5a537f9c19b0ba5c","Asset":"8b5fdd1ec1f2fb17","Key":"/media_asset/8b5fdd1ec1f2fb17/index.html","First":"2026-04-08","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/8b5fdd1ec1f2fb17/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/8b5fdd1ec1f2fb17/thumb"},{"Ad":"0d59362430cf769d","Asset":"a303f5a51dcbc1e8","Key":"/media_asset/a303f5a51dcbc1e8/index.html","First":"2026-04-14","Url":"https://x-ad-assets.s3.amazonaws.com/media_asset/a303f5a51dcbc1e8/index.html","Thumb":"https://x-ad-assets.s3.amazonaws.com/media_asset/a303f5a51dcbc1e8/thumb"}]}],"tags":{},"lastRun":"2026-12-03 11:56:25 北京时间 · 2026-11-23 周 · 完成 2 / 2 项采集"}</script>
+<script>
+const $ = id => document.getElementById(id)
+const data = JSON.parse($('library-data').textContent)
+let active = null
+const osName = value => value === 'ios' ? 'iOS' : 'Android'
+const scopeName = scope => [scope.Platform, scope.Country, scope.Network.toUpperCase()].join('|')
+const tagsFor = (game, key) => (data.tags[game + '|' + key] || '').split(',').filter(Boolean)
+const addOption = (label, value) => new Option(label, value)
+function options(id, allLabel, values) {
+  const list = $(id)
+  const previous = list.value
+  list.replaceChildren(...(allLabel ? [addOption(allLabel, '')] : []), ...values.map(([label, value]) => addOption(label, value)))
+  if ([...list.options].some(option => option.value === previous)) list.value = previous
+}
+function range(start) {
+  const end = new Date(start + 'T00:00:00Z')
+  end.setUTCDate(end.getUTCDate() + 6)
+  return start + ' 至 ' + end.toISOString().slice(0, 10)
+}
+const scopesForGame = () => data.scopes.filter(scope => scope.Game === $('game').value)
+function selectGame() {
+  const scopes = scopesForGame()
+  const weeks = [...new Set(scopes.map(scope => scope.Week))].sort().reverse()
+  options('week', null, weeks.length ? weeks.map(week => [range(week), week]) : [['暂无记录', '']])
+  selectWeek()
+}
+function selectWeek() {
+  const scopes = scopesForGame().filter(scope => scope.Week === $('week').value)
+  const markets = [...new Set(scopes.map(scope => scope.Country))].sort()
+  const tags = [...new Set(scopes.flatMap(scope => scope.Rows.flatMap(row => tagsFor(scope.Game, row.Key))))].sort()
+  options('country', '全部地区', markets.map(code => [code, code]))
+  options('tag', '全部标签', tags.map(tag => [tag, tag]))
+  render()
+}
+function getCards(scopes, week, country, platform) {
+  const cards = new Map()
+  for (const scope of scopes) {
+    if (scope.Week > week) continue
+    const scopeKey = scopeName(scope)
+    for (const row of scope.Rows) {
+      if (!cards.has(row.Key)) cards.set(row.Key, {past:new Set(), records:[], first:null})
+      const card = cards.get(row.Key)
+      if (row.First && (!card.first || row.First < card.first)) card.first = row.First
+      if (scope.Week < week) {
+        card.past.add(scopeKey)
+      } else if ((!platform || scope.Platform === platform) && (!country || scope.Country === country)) {
+        card.records.push({...row, platform:scope.Platform, country:scope.Country, network:scope.Network, scopeKey})
+      }
+    }
+  }
+  const result = []
+  for (const [key, card] of cards) {
+    if (!card.records.length) continue
+    card.status = card.past.size ?
+      (card.records.some(record => !card.past.has(record.scopeKey)) ? '旧素材新投放' : '持续观测') :
+      (card.first && card.first >= week && card.first <= range(week).slice(-10) ? '本周新试玩' : '历史补录')
+    card.key = key
+    card.asset = card.records.find(record => record.Asset)?.Asset || '试玩素材'
+    card.url = card.records.find(record => record.Url)?.Url
+    card.thumb = card.records.find(record => record.Thumb)?.Thumb
+    result.push(card)
+  }
+  return result.sort((a,b) => (b.first || '').localeCompare(a.first || '') || a.asset.localeCompare(b.asset))
+}
+function element(tag, value, className) {
+  const node = document.createElement(tag)
+  if (value) node.textContent = value
+  if (className) node.className = className
+  return node
+}
+function render() {
+  const game = data.games.find(game => game.Id === $('game').value)
+  if (!game) return
+  $('product').textContent = game.Name
+  const week = $('week').value
+  const platform = $('os').value
+  const country = $('country').value
+  const label = $('tag').value
+  const status = $('status').value
+  const scopes = scopesForGame()
+  const coverage = scopes.filter(scope => scope.Week === week && (!platform || scope.Platform === platform) && (!country || scope.Country === country))
+  $('coverage').textContent = coverage.length ?
+    '本周已导入：' + coverage.map(scope => osName(scope.Platform) + ' ' + scope.Country + ' ' + scope.Network + (scope.Seed ? '（新增样本）' : '')).join('、') :
+    '该筛选范围暂无采集记录。'
+  $('updated').textContent = data.lastRun ? '最近更新：' + data.lastRun : ''
+  const cards = getCards(scopes, week, country, platform)
+  const visible = cards.filter(card => (!status || card.status === status) && (!label || tagsFor(game.Id, card.key).includes(label)))
+  $('count').textContent = visible.length + ' 个试玩'
+  $('grid').replaceChildren(...visible.map(card => {
+    const button = element('button', '', 'card')
+    button.type = 'button'
+    const visual = element('span', '暂无封面', 'placeholder')
+    if (card.thumb) {
+      const image = element('img')
+      image.alt = '试玩封面'
+      image.loading = 'lazy'
+      image.addEventListener('error', () => image.replaceWith(visual), {once:true})
+      image.src = card.thumb
+      button.append(image)
+    } else button.append(visual)
+    const sources = [...new Set(card.records.map(record => osName(record.platform) + ' ' + record.country))].join(' / ')
+    button.append(element('strong', card.asset), element('small', sources + ' · ' + card.status, 'muted'),
+      element('span', tagsFor(game.Id, card.key).join(' · ') || '待标记', 'tag'))
+    button.addEventListener('click', () => openCard(card, game.Id))
+    return button
+  }))
+}
+function mount() {
+  if (!active?.url) return
+  const frame = element('iframe')
+  frame.title = '试玩广告'
+  frame.setAttribute('sandbox', 'allow-scripts')
+  frame.referrerPolicy = 'no-referrer'
+  frame.src = active.url
+  $('stage').replaceChildren(frame)
+}
+function openCard(card, gameId) {
+  active = card
+  $('title').textContent = card.asset
+  $('detail').textContent = ['关联广告最早观测 ' + (card.first || '未知'), ...tagsFor(gameId, card.key)].join(' · ')
+  $('actions').hidden = $('stage').hidden = !card.url
+  $('hint').textContent = card.url ? '试玩需要联网。如果弹窗无法加载，可在新标签打开。' : '这条素材暂无可用的试玩入口。'
+  if (card.url) $('external').href = card.url
+  else $('external').removeAttribute('href')
+  $('records').replaceChildren(...card.records.map(record => element('li',
+    [osName(record.platform), record.country, record.network, record.First || '日期未知', record.Ad].join(' · '))))
+  if (typeof initTagEditor === 'function') initTagEditor(card, gameId)
+  $('viewer').showModal()
+  mount()
+}
+$('restart').addEventListener('click', mount)
+$('expand').addEventListener('click', () => $('stage').requestFullscreen().catch(() => {
+  $('hint').textContent = '当前浏览器无法放大画面，可以在新标签打开。'
+}))
+$('viewer').addEventListener('close', () => { $('stage').replaceChildren(); active = null })
+$('game').addEventListener('change', selectGame)
+$('week').addEventListener('change', selectWeek)
+for (const id of ['country','os','status','tag']) $(id).addEventListener('change', render)
+options('game', null, data.games.map(game => [game.Name, game.Id]))
+selectGame()
+</script>
+<script>
+const webSession = document.querySelector('meta[name="library-session"]').content
+const localWeb = location.protocol === 'http:' && location.hostname === '127.0.0.1' && !webSession.startsWith('<')
+let webState = null
+let editing = null
+let tagTarget = null
+let pollTimer = null
+let appliedRevision = null
+function initTagEditor(card, game) {
+  if (!localWeb) return
+  tagTarget = {game, asset:card.key}
+  $('tag-input').value = tagsFor(game, card.key).join(', ')
+  $('tag-form').hidden = false
+}
+function message(id, text, isError = false) {
+  const line = $(id)
+  line.textContent = text
+  line.classList.toggle('alert', isError)
+}
+async function api(path, values) {
+  const headers = {'X-Library-Session':webSession}
+  const init = {headers, cache:'no-store'}
+  if (values !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    init.method = 'POST'
+    init.body = JSON.stringify(values)
+  }
+  const response = await fetch('/api/' + path, init)
+  const body = await response.json()
+  if (!response.ok) throw new Error(body.error || '请求失败')
+  return body
+}
+async function loadState() {
+  webState = await api('state')
+  $('key-state').textContent = webState.hasKey ? '已保存' : '尚未设置'
+  $('schedule').textContent = webState.scheduled ? '停用自动更新' : '启用自动更新'
+  $('task-status').textContent = webState.scheduled ? '自动更新已启用 · 周二 12:00' : '自动更新未启用'
+  $('update-submit').disabled = webState.running
+  return webState
+}
+async function loadLibrary(preferredGame) {
+  Object.assign(data, await api('library'))
+  appliedRevision = webState?.revision
+  options('game', null, data.games.map(game => [game.Name, game.Id]))
+  if (preferredGame) $('game').value = preferredGame
+  selectGame()
+}
+async function runWith(button, note, action) {
+  button.disabled = true
+  message(note, '')
+  try { await action() }
+  catch (error) { message(note, error.message, true) }
+  finally { button.disabled = false }
+}
+function manage(id) {
+  $(id).showModal()
+}
+function clearDiscovery() {
+  $('discovery').hidden = false
+  $('game-form').hidden = true
+  $('keyword').value = ''
+  $('search-results').replaceChildren()
+  message('search-note', '')
+  message('game-note', '')
+}
+function platformFields(input, select, existing, ids) {
+  $(input).readOnly = Boolean(existing)
+  $(input).value = existing || (ids.length === 1 ? ids[0] : '')
+  $(select).hidden = Boolean(existing) || ids.length < 2
+  options(select, '选择一个商店版本', ids.map(id => [id, id]))
+  $(select).value = ''
+}
+function gameEditor(result, existing) {
+  editing = existing || null
+  $('game-form').hidden = false
+  $('game-name').value = existing?.Name || result?.Name || $('keyword').value.trim()
+  $('game-countries').value = existing?.Countries || 'US'
+  $('game-networks').value = existing?.Networks || 'Applovin'
+  platformFields('game-ios', 'ios-variants', existing?.IOS, result?.IOS || [])
+  platformFields('game-android', 'android-variants', existing?.Android, result?.Android || [])
+  const multiple = (!existing?.IOS && result?.IOS?.length > 1) || (!existing?.Android && result?.Android?.length > 1)
+  message('game-note', multiple ? '检测到多个商店版本，请选择要追踪的版本。' : '')
+  $('game-name').focus()
+}
+function storeId(value, platform) {
+  value = value.trim()
+  if (!value || !value.includes('://')) return value
+  const url = new URL(value)
+  const id = platform === 'ios' ?
+    (url.hostname === 'apps.apple.com' && url.pathname.match(/\/id(\d+)\/?$/)?.[1]) :
+    (url.hostname === 'play.google.com' && url.pathname === '/store/apps/details' && url.searchParams.get('id'))
+  if (!id || url.protocol !== 'https:') throw new Error('请输入有效的商店 ID 或官方商店链接。')
+  return id
+}
+function showResults(result) {
+  $('search-results').replaceChildren(...result.results.map(item => {
+    const button = element('button', '', 'search-result')
+    button.type = 'button'
+    const matches = webState?.games.find(game => game.Id === item.ExistingId)
+    const canExtend = matches && ((!matches.IOS && item.IOS.length) || (!matches.Android && item.Android.length))
+    const systems = [item.IOS.length && 'iOS', item.Android.length && 'Android'].filter(Boolean).join(' / ')
+    const ids = [item.IOS.length ? 'iOS ' + item.IOS.join(', ') : '', item.Android.length ? 'Android ' + item.Android.join(', ') : ''].filter(Boolean).join(' · ')
+    const action = matches ? (canExtend ? '补充平台' : '已添加 · 打开素材库') : '选择并添加'
+    button.append(element('strong', item.Name), element('small', [item.Publisher, item.Source, systems, action].filter(Boolean).join(' · ')),
+      element('small', ids, 'muted'))
+    button.addEventListener('click', () => {
+      if (matches && !canExtend) {
+        $('game').value = matches.Id
+        selectGame()
+        $('game-dialog').close()
+      } else gameEditor(item, matches)
+    })
+    return button
+  }))
+  message('search-note', [result.results.length ? '找到 ' + result.results.length + ' 项' : '没有匹配到游戏，请试完整商店名或手动添加。', result.note].filter(Boolean).join(' · '))
+}
+async function monitor() {
+  try {
+    const state = await loadState()
+    message('work-note', state.job)
+    message('update-note', state.job)
+    if (state.running) pollTimer = setTimeout(monitor, 1200)
+    else await loadLibrary()
+  } catch (error) { message('work-note', error.message, true) }
+}
+if (localWeb) {
+  $('toolbar').hidden = false
+  for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click', () => $(button.dataset.close).close())
+  $('add-game').addEventListener('click', () => {
+    clearDiscovery()
+    $('game-dialog-title').textContent = '搜索并添加游戏'
+    manage('game-dialog')
+    $('keyword').focus()
+  })
+  $('edit-game').addEventListener('click', () => runWith($('edit-game'), 'work-note', async () => {
+    const state = await loadState()
+    const game = state.games.find(item => item.Id === $('game').value)
+    if (!game) throw new Error('请选择一个游戏。')
+    $('discovery').hidden = true
+    $('game-dialog-title').textContent = '采集设置'
+    manage('game-dialog')
+    gameEditor(null, game)
+  }))
+  $('search-form').addEventListener('submit', event => {
+    event.preventDefault()
+    runWith($('search'), 'search-note', async () => {
+      $('game-form').hidden = true
+      $('search-results').replaceChildren()
+      message('search-note', '正在搜索…')
+      if (!webState) await loadState()
+      showResults(await api('search', {term:$('keyword').value.trim()}))
+    })
+  })
+  $('manual-add').addEventListener('click', () => gameEditor(null, null))
+  $('ios-variants').addEventListener('change', () => { $('game-ios').value = $('ios-variants').value })
+  $('android-variants').addEventListener('change', () => { $('game-android').value = $('android-variants').value })
+  $('game-form').addEventListener('submit', event => {
+    event.preventDefault()
+    runWith(event.submitter, 'game-note', async () => {
+      const payload = {
+        id:editing?.Id, name:$('game-name').value, ios:storeId($('game-ios').value, 'ios'),
+        android:storeId($('game-android').value, 'android'), countries:$('game-countries').value, networks:$('game-networks').value
+      }
+      const {game} = await api('game', payload)
+      await loadState()
+      await loadLibrary(game.Id)
+      $('game-dialog').close()
+      message('work-note', '已保存 ' + game.Name + '。可点「手动更新」采集素材。')
+    })
+  })
+  $('update-open').addEventListener('click', () => runWith($('update-open'), 'work-note', async () => {
+    const state = await loadState()
+    options('update-scope', '全部游戏', state.games.map(game => [game.Name, game.Id]))
+    $('update-scope').value = $('game').value
+    $('update-date').value = state.week
+    $('update-date').max = state.maxDate
+    message('update-note', state.job)
+    manage('update-dialog')
+  }))
+  $('update-form').addEventListener('submit', event => {
+    event.preventDefault()
+    runWith(event.submitter, 'update-note', async () => {
+      await api('update', {game:$('update-scope').value, date:$('update-date').value})
+      message('update-note', '已开始更新，可关闭窗口继续浏览。')
+      clearTimeout(pollTimer)
+      pollTimer = setTimeout(monitor, 300)
+    })
+  })
+  $('settings-open').addEventListener('click', () => runWith($('settings-open'), 'work-note', async () => {
+    await loadState()
+    $('api-key').value = ''
+    $('logs').hidden = true
+    message('settings-note', '')
+    manage('settings-dialog')
+  }))
+  $('key-form').addEventListener('submit', event => {
+    event.preventDefault()
+    runWith(event.submitter, 'settings-note', async () => {
+      const key = $('api-key').value.trim()
+      $('api-key').value = ''
+      await api('key', {key})
+      await loadState()
+      message('settings-note', 'API Key 已保存。')
+    })
+  })
+  $('schedule').addEventListener('click', () => runWith($('schedule'), 'settings-note', async () => {
+    await api('schedule', {enable:!webState.scheduled})
+    await loadState()
+    message('settings-note', webState.scheduled ? '每周二 12:00 自动更新已启用。' : '自动更新已停用。')
+  }))
+  $('show-log').addEventListener('click', () => runWith($('show-log'), 'settings-note', async () => {
+    const data = await api('log')
+    $('logs').textContent = data.lines.join('\n') || '暂无更新日志。'
+    $('logs').hidden = false
+  }))
+  $('stop-service').addEventListener('click', () => runWith($('stop-service'), 'settings-note', async () => {
+    await api('stop', {})
+    clearTimeout(pollTimer)
+    clearInterval(backgroundRefresh)
+    $('settings-dialog').close()
+    $('toolbar').hidden = true
+    message('work-note', '本地网页已停止。双击程序可重新打开。')
+  }))
+  $('tag-form').addEventListener('submit', event => {
+    event.preventDefault()
+    runWith(event.submitter, 'hint', async () => {
+      await api('tag', {...tagTarget, tags:$('tag-input').value})
+      await loadLibrary()
+      message('hint', '标签已保存。')
+    })
+  })
+  const backgroundRefresh = setInterval(async () => {
+    const revision = appliedRevision
+    if (document.hidden || !revision || webState?.running) return
+    try {
+      const state = await loadState()
+      if (state.revision !== revision) await loadLibrary()
+    } catch { /* Foreground controls can report a stopped service. */ }
+  }, 20000)
+  loadState().then(state => {
+    appliedRevision = state.revision
+    if (state.running) monitor()
+    else if (state.job) message('work-note', state.job)
+  }).catch(error => message('work-note', error.message, true))
+}
+</script>
+</html>
